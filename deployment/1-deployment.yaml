@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: multiport-app
+  namespace: envoy-proxy-demo-app
+  labels:
+    app: multiport-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: multiport-app
+  template:
+    metadata:
+      labels:
+        app: multiport-app
+#      annotations:
+#        traffic.sidecar.istio.io/excludeInboundPorts: "9901"
+#        traffic.sidecar.istio.io/excludeOutboundPorts: "10000, 58081, 58082, 58083"
+    spec:
+      containers:
+
+        - name: multiport-app
+          image: miniapacr.azurecr.io/multiporttestapp:latest
+          ports:
+            - containerPort: 58081
+            - containerPort: 58082
+            - containerPort: 58083
+
+        - name: custom-envoy
+          image: envoyproxy/envoy:v1.33.7
+          args: ["-c", "/etc/envoy/envoy.yaml", "--log-level", "info"]
+          ports:
+            - containerPort: 10000   # entry for Istio
+            - containerPort: 9901    # admin
+          volumeMounts:
+            - name: envoy-config
+              mountPath: /etc/envoy
+              readOnly: true
+
+      volumes:
+        - name: envoy-config
+          configMap:
+            name: custom-envoy-config

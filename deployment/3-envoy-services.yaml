@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: multiport-svc
+  namespace: envoy-proxy-demo-app
+spec:
+  selector:
+    app: multiport-app
+  ports:
+    - name: http
+      port: 80
+      targetPort: 10000   # goes to custom Envoy
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: multiport-vs
+  namespace: envoy-proxy-demo-app
+spec:
+  hosts:
+    - multiport-svc.envoy-proxy-demo-app.svc.cluster.local
+  http:
+    - route:
+        - destination:
+            host: multiport-svc.envoy-proxy-demo-app.svc.cluster.local
+            port:
+              number: 80
